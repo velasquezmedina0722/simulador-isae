@@ -818,6 +818,14 @@ function sha256(ascii){
 
 /* ======== Capa de datos: Supabase o modo de prueba local ======== */
 const api = LIVE ? supaApi() : mockApi();
+/* Cada Aula ve solo sus propios estudiantes, tareas, anuncios y materiales (misma base de datos) */
+const CURSO = 'isae';
+const CURSO_OCULTAS = [];
+const CURSO_TABLAS = ['acceso', 'tareas', 'anuncios', 'materiales'];
+(function(){ const _list = api.list.bind(api), _insert = api.insert.bind(api);
+  api.list = async (t, ...r) => { const rows = await _list(t, ...r); return CURSO_TABLAS.includes(t) ? (rows || []).filter(x => (x.curso || 'isae') === CURSO) : rows; };
+  api.insert = (t, row) => _insert(t, CURSO_TABLAS.includes(t) ? { ...row, curso: CURSO } : row);
+})();
 
 function supaApi(){
   const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -3517,5 +3525,6 @@ $('#fichaOverlay').addEventListener('click', e => { if (e.target.id === 'fichaOv
 /* ======== Arranque ======== */
 (async () => { try { await start(); } catch(err){ errMsg('#authMsg', err); } })();
 </script>
+<script>CURSO_OCULTAS.forEach(t => { const b = document.querySelector('#tabs [data-tab="' + t + '"]'); if (b) b.style.display = 'none'; });</script>
 </body>
 </html>

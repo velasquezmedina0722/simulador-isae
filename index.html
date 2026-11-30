@@ -835,7 +835,7 @@ function supaApi(){
     async session(){ const { data } = await sb.auth.getSession(); return data.session ? { id:data.session.user.id, email:data.session.user.email } : null; },
     async autorizado(email){ return chk(await sb.rpc('correo_autorizado', { correo: email })); },
     async signIn(email, pw){ chk(await sb.auth.signInWithPassword({ email, password: pw })); },
-    async signUp(email, pw, nombre){ const d = chk(await sb.auth.signUp({ email, password: pw, options: { data: { nombre } } })); if (!d.session) throw new Error('CONFIRM'); },
+    async signUp(email, pw, nombre){ const d = chk(await sb.auth.signUp({ email, password: pw, options: { data: { nombre, curso: CURSO } } })); if (!d.session) throw new Error('CONFIRM'); },
     async signOut(){ await sb.auth.signOut(); },
     async reset(email){ chk(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })); },
     async newPassword(pw){ chk(await sb.auth.updateUser({ password: pw })); },

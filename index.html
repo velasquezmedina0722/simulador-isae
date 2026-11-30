@@ -3368,7 +3368,8 @@ $('#btnRefresh').addEventListener('click', async e => { await busy(e.target, dcL
 /* Estudiantes = todos los registrados (no docentes) + los de la lista que aún no crean cuenta */
 function estudiantes(){
   const docentes = new Set(DC.acceso.filter(a => a.rol === 'docente').map(a => a.email));
-  const lista = DC.perfiles.filter(p => p.rol !== 'docente' && !docentes.has(p.email)).map(p => {
+  const enLista = new Set(DC.acceso.map(a => a.email));
+  const lista = DC.perfiles.filter(p => p.rol !== 'docente' && !docentes.has(p.email) && enLista.has(p.email)).map(p => {
     const a = DC.acceso.find(x => x.email === p.email);
     return { email: p.email, nombre: p.nombre || (a && a.nombre) || '' };
   });

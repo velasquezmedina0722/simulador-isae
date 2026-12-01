@@ -216,6 +216,7 @@ td textarea.mini{min-width:180px;padding:5px 7px;font-size:13px}
         <h2 id="hola">Bienvenido(a)</h2>
         <p style="margin-top:0">Esta es el aula del seminario. Aquí practicará la facturación electrónica con empresas <b>ficticias</b>, entregará sus tareas y verá los materiales y sus notas.</p>
         <div class="stats" id="miAvance"></div>
+        <div id="miSesiones"></div>
       </div>
       <div class="card">
         <h2>Anuncios</h2>
@@ -1041,7 +1042,7 @@ function show(tab){
   window.scrollTo(0, 0);
 }
 $('#tabs').addEventListener('click', e => { if (e.target.dataset.tab) show(e.target.dataset.tab); });
-document.addEventListener('click', e => { const g = e.target.closest('[data-goto]'); if (g) show(g.dataset.goto); });
+document.addEventListener('click', e => { const g = e.target.closest('[data-goto]'); if (g){ if (g.tagName === 'A') e.preventDefault(); show(g.dataset.goto); } });
 
 /* ======== Inicio ======== */
 function renderInicio(){
@@ -1052,7 +1053,35 @@ function renderInicio(){
     `<div class="stat"><b>${STATE.docs.length}</b><span>documentos emitidos</span></div>
      <div class="stat"><b>${casos} / ${CASES.length}</b><span>casos de práctica resueltos</span></div>
      <div class="stat"><b>${nota ? nota.nota + ' / 100' : '—'}</b><span>nota de la evaluación</span></div>`;
+  renderMisSesiones();
   $('#anunciosBox').innerHTML = ANUNCIOS.length ? ANUNCIOS.map(a => `<div class="ann"><h4>${esc(a.titulo)}</h4><div class="when">${fdate(a.creado)}</div><p>${esc(a.cuerpo || '')}</p></div>`).join('') : '<p class="hint">No hay anuncios.</p>';
+}
+
+/* ======== Mi avance por sesión ======== */
+function avanceSesiones(docs, lr, nota){
+  const cls = l => l.filter(c => !c.auto);
+  const it = (lista, f, fn, tab, et) => cls(lista).map(c => ({ t: et + ' · ' + c.titulo.replace(/^Caso para la clase · /, ''), ok: lr.some(x => x.formulario === f && x.caso === c.id && fn(c, x)), tab }));
+  const s = [
+    { n: 'Sesión 2', tema: 'Facturación electrónica', tab: 'casos', items: CASES.map(c => ({ t: c.titulo, ok: docs.some(d => d.estado !== 'Anulado' && c.check(d)), tab: 'casos' }))
+        .concat([{ t: 'Evaluación del simulador' + (nota ? ' · nota ' + nota.nota + '/100' : ''), ok: !!nota, tab: 'evaluacion' }]) },
+    { n: 'Sesión 3', tema: 'Renta de personas naturales', tab: 'renta', items: it(RT_CASOS, 'asalariado', (c, x) => x.res && rtCumple(c, x.res), 'renta', 'Declaración de renta') },
+    { n: 'Sesión 4', tema: 'Renta de personas jurídicas', tab: 'rentaj', items: it(RJ_CASOS, 'juridico', rjCumpleDoc, 'rentaj', 'Declaración jurídica') },
+    { n: 'Sesión 5', tema: 'ITBMS e Informe de compras', tab: 'itbms', items: it(IV_CASOS, 'itbms', ivCumpleDoc, 'itbms', 'ITBMS (430)').concat(it(CP_CASOS, 'compras43', cpCumpleDoc, 'compras', 'Informe de compras')) },
+    { n: 'Sesión 6', tema: 'Planilla y Planilla 03', tab: 'planilla', items: it(PL_CASOS, 'planilla', plCumpleDoc, 'planilla', 'Planilla').concat(it(P3_CASOS, 'p03', p3CumpleDoc, 'p03', 'Planilla 03')) }
+  ];
+  return s.filter(x => !CURSO_OCULTAS.includes(x.tab) && x.items.length);
+}
+function renderMisSesiones(){
+  const box = $('#miSesiones'); if (!box) return;
+  if (IS_TEACHER){ box.innerHTML = ''; return; }
+  const ses = avanceSesiones(STATE.docs, RENTAS || [], NOTAS.find(n => n.evaluacion === EVAL_ID));
+  if (!ses.length){ box.innerHTML = ''; return; }
+  const tot = ses.reduce((a, s) => a + s.items.length, 0), hechas = ses.reduce((a, s) => a + s.items.filter(i => i.ok).length, 0);
+  box.innerHTML = `<h3 style="margin:18px 0 4px">Mi avance por sesión</h3><p class="hint" style="margin:0 0 10px">Lleva ${hechas} de ${tot} tareas cumplidas. Pulse una tarea pendiente para ir a resolverla.</p>` +
+    ses.map(s => { const ok = s.items.filter(i => i.ok).length, fin = ok === s.items.length;
+      return `<div class="ses" style="border:1px solid var(--line,#dde3ec);border-left:4px solid ${fin ? '#2e7d32' : '#c9a227'};border-radius:8px;padding:10px 14px;margin:8px 0">
+        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b>${s.n} · ${esc(s.tema)}</b><span class="pill ${fin ? 'ok' : 'err'}">${fin ? 'Completa' : ok + ' de ' + s.items.length}</span></div>
+        <ul style="list-style:none;padding:0;margin:6px 0 0">${s.items.map(i => `<li style="margin:3px 0;font-size:14px">${i.ok ? '<span style="color:#2e7d32;font-weight:700">✓ Cumplida</span>' : `<a href="#" data-goto="${i.tab}" style="color:#b3261e;font-weight:700">✗ Le falta</a>`} · ${esc(i.t)}</li>`).join('')}</ul></div>`; }).join('');
 }
 
 /* ======== Emisor ======== */
